@@ -444,7 +444,7 @@
     <h2>Send us a <span class="gl" tabindex="0" data-m="dua: a heartfelt prayer">dua</span></h2>
     <form class="wish" id="wishForm">
       <label for="wName">your name</label>
-      <input id="wName" required maxlength="40" placeholder="e.g. Ameen & family">
+      <input id="wName" required placeholder="e.g. Ameen & family">
       <label for="wCount">will you be joining?</label>
       <select id="wCount">
         <option title="in sha Allah: God willing">Yes, in sha Allah!</option>
@@ -813,40 +813,30 @@ async function drawCard({ name, joining, message }){
   c.drawImage(star, 170, 320, 44, 44);
   c.drawImage(spark, 930, 430, 40, 40);
 
-  // footer band: a small inwedly promo, nothing else
-  const FH = 84;
-  c.fillStyle = BLUE; c.beginPath(); c.moveTo(0, H - FH);
-  for (let x = 0; x <= W; x += 60) c.quadraticCurveTo(x + 30, H - FH + (x / 60 % 2 ? -7 : 7), x + 60, H - FH);
-  c.lineTo(W, H); c.lineTo(0, H); c.fill();
-  c.fillStyle = PAPER; c.font = `38px ${PEN}`;
-  c.fillText('make your own wedding website  ·  inwedly.site', W / 2, H - 30);
-
-  // message, name and RSVP share the space between the photo and the footer,
-  // stacked and centred, the message shrinking so any length fits
-  const TOP = 760, BOTTOM = H - FH - 34, GAP = 26;
-  const fit = (text, px, min, font, maxW) => { let z = px; c.font = `${z}px ${font}`; while (z > min && c.measureText(text).width > maxW){ z -= 2; c.font = `${z}px ${font}`; } return z; };
-  const sign = '— ' + (name || 'with love');
-  const nameSize = fit(sign, 60, 34, PEN, 900), nameH = nameSize * .9;
-  const rsvpSize = fit(joining, 40, 28, PEN, 820), rsvpH = 64;
-  const AREA = BOTTOM - TOP - nameH - rsvpH - GAP * 2;
-
-  const msg = (message || 'Barakallahu lakuma!').trim();
-  let size = 96, lines;
-  for (; size > 30; size -= 2){ c.font = `${size}px ${MARK}`; lines = wrap(c, msg, 880); if (lines.length * size * 1.1 <= AREA) break; }
-  const lh = size * 1.1;
+  // the message, shrinking to fit the space between the photo and the signature
+  const msg = (message || 'Barakallahu lakuma!').trim(), TOP = 770, AREA = 280;
+  let size = 100, lines;
+  for (; size > 30; size -= 2){ c.font = `${size}px ${MARK}`; lines = wrap(c, msg, 880); if (lines.length * size * 1.12 <= AREA) break; }
+  const lh = size * 1.12;
   if (lines.length * lh > AREA){ lines = lines.slice(0, Math.floor(AREA / lh)); lines[lines.length - 1] = lines[lines.length - 1].replace(/\s*\S*$/, '…'); }
-  const msgH = lines.length * lh;
+  c.fillStyle = BLUE;
+  let y = TOP + (AREA - lines.length * lh) / 2 + size * .82;
+  lines.forEach(l => { c.fillText(l, W / 2, y); y += lh; });
 
-  let y = TOP + (BOTTOM - TOP - (msgH + GAP + nameH + GAP + rsvpH)) / 2;
-  c.fillStyle = BLUE; c.font = `${size}px ${MARK}`;
-  lines.forEach((l, i) => c.fillText(l, W / 2, y + i * lh + size * .82));
-  y += msgH + GAP;
-  c.font = `${nameSize}px ${PEN}`; c.fillText(sign, W / 2, y + nameH * .85);
-  y += nameH + GAP;
-  c.font = `${rsvpSize}px ${PEN}`;
-  const rw = c.measureText(joining).width + 64, cy = y + rsvpH / 2;
-  c.lineWidth = 3; c.beginPath(); c.ellipse(W / 2, cy, rw / 2, rsvpH / 2, -.01, 0, Math.PI * 2); c.stroke();
-  c.fillText(joining, W / 2, cy + rsvpSize * .3);
+  // name and RSVP, always just above the footer
+  c.font = `60px ${PEN}`; c.fillText('— ' + (name || 'with love'), W / 2, 1110);
+  c.font = `40px ${PEN}`;
+  const rw = c.measureText(joining).width + 60;
+  c.lineWidth = 3; c.beginPath(); c.ellipse(W / 2, 1172, rw / 2, 32, -.01, 0, Math.PI * 2); c.stroke();
+  c.fillText(joining, W / 2, 1184);
+
+  // blue footer band
+  c.fillStyle = BLUE; c.beginPath(); c.moveTo(0, H - 104);
+  for (let x = 0; x <= W; x += 60) c.quadraticCurveTo(x + 30, H - 104 + (x / 60 % 2 ? -8 : 8), x + 60, H - 104);
+  c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  c.fillStyle = PAPER; c.font = `42px ${PEN}`;
+  c.fillText('31 · 01 · 2027  ·  Palace Auditorium, Maranchery', W / 2, H - 50);
+  c.globalAlpha = .7; c.font = `30px ${PEN}`; c.fillText('shaba-fuwad.inwedly.site', W / 2, H - 16); c.globalAlpha = 1;
 
   return new Promise(r => cv.toBlob(r, 'image/png'));
 }
