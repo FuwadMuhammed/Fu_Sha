@@ -160,6 +160,19 @@
   .chip{border:1.5px solid var(--blue);border-radius:var(--hand-r);background:transparent;color:var(--blue);font:20px var(--pen);padding:3px 12px;cursor:pointer}
   .chip:hover,.chip.on{background:var(--blue);color:var(--paper)}
 
+  /* ───────── dua card preview ───────── */
+  .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(230,230,226,.86);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s}
+  .sheet.on{opacity:1;pointer-events:auto}
+  .sheet-in{position:relative;width:100%;max-width:420px;text-align:center;transform:translateY(24px) rotate(1deg);transition:transform .45s cubic-bezier(.2,.8,.2,1.2)}
+  .sheet.on .sheet-in{transform:none}
+  .sheet img{display:block;width:auto;max-width:100%;max-height:62vh;max-height:62svh;margin:0 auto;border:2px solid var(--blue);border-radius:var(--hand-r);box-shadow:0 18px 40px -18px rgba(23,60,156,.45);background:var(--paper)}
+  .sheet .hint{font-size:21px;margin:14px 0 0;opacity:.8}
+  .sheet .btns{margin-top:12px}
+  .sheet .btn.ghost{background:transparent;color:var(--blue)}
+  .sheet .x{position:absolute;top:-14px;right:-6px;width:40px;height:40px;border:2px solid var(--blue);border-radius:50%;background:var(--paper);color:var(--blue);font:28px/1 var(--marker);cursor:pointer;z-index:2}
+  .sheet .busy{font:30px var(--marker);padding:40px 0}
+
   /* ───────── footer ───────── */
   .foot{position:relative;text-align:center;background:var(--blue);color:var(--paper);padding:64px 0 0;margin-top:20px;overflow:hidden;--p:0;--q:calc(1 - var(--p));
     clip-path:inset(0 calc(var(--q) * 8%) 0 round calc(var(--q) * 56px));will-change:clip-path;
@@ -444,10 +457,10 @@
         <button type="button" class="chip gl" data-m="Mabrook: congratulations!">Mabrook!</button>
         <button type="button" class="chip">So happy for you both!</button>
       </div>
-      <textarea id="wMsg" placeholder="write a dua or wish…"></textarea>
-      <label for="wTo">send to</label>
+      <textarea id="wMsg" maxlength="320" placeholder="write a dua or wish…"></textarea>
+      <label for="wTo">for</label>
       <select id="wTo"></select>
-      <div class="btns"><button class="btn solid" type="submit"><svg width="20" height="20"><use href="#wa"/></svg>Send on WhatsApp</button></div>
+      <div class="btns"><button class="btn solid" type="submit"><svg width="20" height="20"><use href="#spark"/></svg>Make my dua card</button></div>
     </form>
   </section>
 
@@ -479,6 +492,18 @@
 </footer>
 
 <div class="toast" id="toast" role="status"></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Your dua card">
+  <div class="sheet-in">
+    <button class="x" id="sheetX" type="button" aria-label="Close">×</button>
+    <img id="cardImg" alt="Your dua card for Shaba and Fuwad">
+    <p class="hint" id="cardHint">share it on WhatsApp, your status, or straight to us</p>
+    <div class="btns">
+      <button class="btn solid" id="cardShare" type="button"><svg width="20" height="20"><use href="#spark"/></svg>Share card</button>
+      <a class="btn ghost" id="cardWa" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#wa"/></svg>WhatsApp</a>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ───── edit these numbers before sharing ───── */
@@ -731,16 +756,136 @@ document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', ()
 }));
 const syncChips = () => document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('on', $('#wMsg').value.includes(ch.textContent)));
 $('#wMsg').addEventListener('input', syncChips);
-$('#wishForm').addEventListener('submit', e => {
+/* ───── dua card: the wish becomes a hand-drawn image guests can share ───── */
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const doodle = (id, color) => {
+  const sym = document.getElementById(id);
+  return loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${sym.getAttribute('viewBox')}" color="${color}">${sym.innerHTML}</svg>`));
+};
+function wrap(ctx, text, maxW){
+  const lines = [];
+  text.split('\n').forEach(par => {
+    let line = '';
+    par.split(/\s+/).filter(Boolean).forEach(w => {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line){ lines.push(line); line = w; } else line = t;
+    });
+    lines.push(line);
+  });
+  return lines;
+}
+async function drawCard({ name, joining, message }){
+  const W = 1080, H = 1350, BLUE = '#1f4fc8', PAPER = '#e6e6e2';
+  const MARK = '"Caveat Brush", cursive', PEN = '"Nanum Pen Script", cursive';
+  await Promise.all([document.fonts?.load(`80px ${MARK}`), document.fonts?.load(`60px ${PEN}`)]).catch(() => {});
+  const [photo, daisy, tulip, sprig, spark, star] = await Promise.all([
+    loadImg('assets/photos/hero.jpg'), doodle('daisy', BLUE), doodle('tulip', BLUE), doodle('sprig', BLUE), doodle('spark', BLUE), doodle('star', BLUE)]);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+
+  // paper with a little grain
+  c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9000; i++){ c.fillStyle = `rgba(40,40,40,${Math.random() * .07})`; c.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); }
+  c.fillStyle = BLUE; c.strokeStyle = BLUE; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+
+  // heading
+  c.globalAlpha = .75; c.font = `50px ${PEN}`; c.fillText('a dua for', W / 2, 108); c.globalAlpha = 1;
+  c.save(); c.translate(W / 2, 214); c.rotate(-.035); c.font = `118px ${MARK}`; c.fillText('Shaba & Fuwad', 0, 0); c.restore();
+
+  // the childhood photo as a taped polaroid
+  const pw = 440, ph = 380, fx = W / 2, fy = 270 + (ph + 64) / 2;
+  c.save(); c.translate(fx, fy); c.rotate(-.04);
+  c.shadowColor = 'rgba(23,60,156,.25)'; c.shadowBlur = 30; c.shadowOffsetY = 12;
+  c.fillStyle = '#f3f2ee'; c.fillRect(-pw / 2 - 22, -ph / 2 - 22, pw + 44, ph + 64);
+  c.shadowColor = 'transparent';
+  const s = Math.max(pw / photo.width, ph / photo.height), sw = pw / s, sh = ph / s;
+  c.drawImage(photo, (photo.width - sw) / 2, (photo.height - sh) * .3, sw, sh, -pw / 2, -ph / 2, pw, ph);
+  c.fillStyle = 'rgba(31,79,200,.18)';
+  [[-pw / 2 + 10, -ph / 2 - 34, -.5], [pw / 2 - 10, -ph / 2 - 34, .5]].forEach(([x, y, r]) => { c.save(); c.translate(x, y); c.rotate(r); c.fillRect(-48, -14, 96, 28); c.restore(); });
+  c.restore();
+
+  // doodles around the photo
+  c.drawImage(daisy, 120, 470, 120, 192);
+  c.drawImage(tulip, 860, 500, 84, 180);
+  c.drawImage(sprig, 230, 560, 60, 140);
+  c.drawImage(spark, 820, 300, 70, 70);
+  c.drawImage(star, 170, 320, 44, 44);
+  c.drawImage(spark, 930, 430, 40, 40);
+
+  // the message, shrinking to fit the space between the photo and the signature
+  const msg = (message || 'Barakallahu lakuma!').trim(), TOP = 770, AREA = 280;
+  let size = 100, lines;
+  for (; size > 30; size -= 2){ c.font = `${size}px ${MARK}`; lines = wrap(c, msg, 880); if (lines.length * size * 1.12 <= AREA) break; }
+  const lh = size * 1.12;
+  if (lines.length * lh > AREA){ lines = lines.slice(0, Math.floor(AREA / lh)); lines[lines.length - 1] = lines[lines.length - 1].replace(/\s*\S*$/, '…'); }
+  c.fillStyle = BLUE;
+  let y = TOP + (AREA - lines.length * lh) / 2 + size * .82;
+  lines.forEach(l => { c.fillText(l, W / 2, y); y += lh; });
+
+  // name and RSVP, always just above the footer
+  c.font = `60px ${PEN}`; c.fillText('— ' + (name || 'with love'), W / 2, 1110);
+  c.font = `40px ${PEN}`;
+  const rw = c.measureText(joining).width + 60;
+  c.lineWidth = 3; c.beginPath(); c.ellipse(W / 2, 1172, rw / 2, 32, -.01, 0, Math.PI * 2); c.stroke();
+  c.fillText(joining, W / 2, 1184);
+
+  // blue footer band
+  c.fillStyle = BLUE; c.beginPath(); c.moveTo(0, H - 104);
+  for (let x = 0; x <= W; x += 60) c.quadraticCurveTo(x + 30, H - 104 + (x / 60 % 2 ? -8 : 8), x + 60, H - 104);
+  c.lineTo(W, H); c.lineTo(0, H); c.fill();
+  c.fillStyle = PAPER; c.font = `42px ${PEN}`;
+  c.fillText('31 · 01 · 2027  ·  Palace Auditorium, Maranchery', W / 2, H - 50);
+  c.globalAlpha = .7; c.font = `30px ${PEN}`; c.fillText('shaba-fuwad.inwedly.site', W / 2, H - 16); c.globalAlpha = 1;
+
+  return new Promise(r => cv.toBlob(r, 'image/png'));
+}
+
+const sheet = $('#sheet');
+let cardFile = null, cardUrl = '';
+const closeSheet = () => { sheet.classList.remove('on'); document.documentElement.style.overflow = ''; };
+$('#sheetX').addEventListener('click', closeSheet);
+sheet.addEventListener('click', e => e.target === sheet && closeSheet());
+addEventListener('keydown', e => e.key === 'Escape' && closeSheet());
+
+const canShareFiles = f => { try { return !!navigator.canShare?.({ files: [f] }); } catch { return false; } };
+function download(){
+  const a = document.createElement('a'); a.href = cardUrl; a.download = cardFile.name; a.click();
+  toast('Card saved, attach it in WhatsApp 💙');
+}
+$('#cardShare').addEventListener('click', async () => {
+  if (!cardFile) return;
+  if (canShareFiles(cardFile)){
+    try { await navigator.share({ files: [cardFile], title: 'A dua for Shaba & Fuwad', text: 'A dua for Shaba & Fuwad 💙 shaba-fuwad.inwedly.site' }); }
+    catch (err){ if (err.name !== 'AbortError') download(); }
+  } else download();
+});
+
+$('#wishForm').addEventListener('submit', async e => {
   e.preventDefault();
   const c = CONTACTS[$('#wTo').value];
-  const text = `Assalamu alaikum!\n${$('#wMsg').value.trim() || 'Barakallahu lakuma!'}\n\nRSVP: ${$('#wCount').value}\n— ${$('#wName').value.trim()}`;
-  if (SUPABASE) sb('rsvps', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({
-    name: $('#wName').value.trim(), joining: $('#wCount').value, message: $('#wMsg').value.trim(), sent_to: c.name,
-  }) }).catch(() => {});
-  const r = e.submitter.getBoundingClientRect();
-  ink(r.left + r.width/2, r.top + r.height/2);
-  window.open(`https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  const wish = { name: $('#wName').value.trim(), joining: $('#wCount').value, message: $('#wMsg').value.trim() };
+  if (SUPABASE) sb('rsvps', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...wish, sent_to: c.name }) }).catch(() => {});
+  const r = e.submitter?.getBoundingClientRect();
+  r && ink(r.left + r.width/2, r.top + r.height/2);
+
+  const text = `Assalamu alaikum!\n${wish.message || 'Barakallahu lakuma!'}\n\nRSVP: ${wish.joining}\n— ${wish.name}`;
+  $('#cardWa').href = `https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(text)}`;
+  const img = $('#cardImg'); img.removeAttribute('src');
+  sheet.classList.add('on'); document.documentElement.style.overflow = 'hidden';
+  try {
+    const blob = await drawCard(wish);
+    if (cardUrl) URL.revokeObjectURL(cardUrl);
+    cardUrl = URL.createObjectURL(blob);
+    cardFile = new File([blob], `dua-for-shaba-fuwad-${(wish.name || 'card').replace(/[^\w]+/g, '-').toLowerCase()}.png`, { type: 'image/png' });
+    img.src = cardUrl;
+    const share = canShareFiles(cardFile);
+    $('#cardShare').lastChild.textContent = share ? 'Share card' : 'Save card';
+    $('#cardHint').textContent = share ? 'share it on WhatsApp, your status, or straight to us' : 'save it, then send it to us on WhatsApp';
+  } catch {
+    toast('Could not make the card, opening WhatsApp instead');
+    closeSheet(); window.open($('#cardWa').href, '_blank', 'noopener');
+  }
 });
 </script>
 </body>
