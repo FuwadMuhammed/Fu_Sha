@@ -108,6 +108,9 @@
   .title .b{text-align:right;margin-top:-6px;padding-right:2px;transform:rotate(-2deg)}
   .photo-wrap{position:relative;margin-top:-42px}
   .hero .ph{aspect-ratio:1086/936}
+  .hero .ph{cursor:pointer}
+  .hero .ph img{transition:filter .8s ease}
+  @media (hover:hover){.hero .ph:hover img{filter:none}}
   .ph.color img{filter:none}
   .invite{max-width:330px;margin:44px auto 0;font-size:24px}
   .bigdate{font-size:clamp(48px,13.5vw,62px);margin-top:28px;transform:rotate(-1.5deg)}
@@ -747,6 +750,7 @@ document.addEventListener('click', e => {
 
 // touch screens have no hover: tap a family photo to bring its colour in
 document.querySelectorAll('.fam .pic').forEach(p => p.addEventListener('click', () => p.classList.toggle('color')));
+$('.hero .ph').addEventListener('click', e => e.currentTarget.classList.toggle('color'));
 
 $('#wTo').innerHTML = CONTACTS.map((c, i) => `<option value="${i}">${c.name} (${c.note})</option>`).join('');
 document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
