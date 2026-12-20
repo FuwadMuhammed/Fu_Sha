@@ -501,7 +501,8 @@
     <img id="cardImg" alt="Your dua card for Shaba and Fuwad">
     <p class="hint" id="cardHint">share it on WhatsApp, your status, or straight to us</p>
     <div class="btns">
-      <button class="btn solid" id="cardShare" type="button"><svg width="20" height="20"><use href="#wa"/></svg>Send on WhatsApp</button>
+      <button class="btn" id="cardSave" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Save to device</button>
+      <button class="btn solid" id="cardShare" type="button"><svg width="20" height="20"><use href="#wa"/></svg>Share via WhatsApp</button>
     </div>
   </div>
 </div>
@@ -854,23 +855,27 @@ async function drawCard({ name, joining, message }){
 }
 
 const sheet = $('#sheet');
-let cardFile = null, cardUrl = '', cardText = '';
+let cardFile = null, cardUrl = '', cardText = '', waUrl = '';
 const closeSheet = () => { sheet.classList.remove('on'); document.documentElement.style.overflow = ''; };
 $('#sheetX').addEventListener('click', closeSheet);
 sheet.addEventListener('click', e => e.target === sheet && closeSheet());
 addEventListener('keydown', e => e.key === 'Escape' && closeSheet());
 
 const canShareFiles = f => { try { return !!navigator.canShare?.({ files: [f] }); } catch { return false; } };
-function download(){
+function download(msg = 'Card saved to your device 💙'){
   const a = document.createElement('a'); a.href = cardUrl; a.download = cardFile.name; a.click();
-  toast('Card saved, attach it in WhatsApp 💙');
+  toast(msg);
 }
+$('#cardSave').addEventListener('click', () => cardFile && download());
+// phones: share sheet with the image and the wish as its caption.
+// no file sharing (most desktops): save the card and open the chat with the wish typed in
+const waFallback = () => { download('Card saved, attach it in the chat 💙'); window.open(waUrl, '_blank', 'noopener'); };
 $('#cardShare').addEventListener('click', async () => {
   if (!cardFile) return;
   if (canShareFiles(cardFile)){
     try { await navigator.share({ files: [cardFile], title: 'A dua for Shaba & Fuwad', text: cardText }); }
-    catch (err){ if (err.name !== 'AbortError') download(); }
-  } else download();
+    catch (err){ if (err.name !== 'AbortError') waFallback(); }
+  } else waFallback();
 });
 
 $('#wishForm').addEventListener('submit', async e => {
@@ -883,7 +888,7 @@ $('#wishForm').addEventListener('submit', async e => {
 
   const text = `Assalamu alaikum!\n${wish.message || 'Barakallahu lakuma!'}\n\nRSVP: ${wish.joining}\n— ${wish.name}`;
   cardText = `${text}\n\nshaba-fuwad.inwedly.site`;
-  const waText = `https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(text)}`;
+  waUrl = `https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(text)}`;
   const img = $('#cardImg'); img.removeAttribute('src');
   sheet.classList.add('on'); document.documentElement.style.overflow = 'hidden';
   try {
@@ -892,12 +897,10 @@ $('#wishForm').addEventListener('submit', async e => {
     cardUrl = URL.createObjectURL(blob);
     cardFile = new File([blob], `dua-for-shaba-fuwad-${(wish.name || 'card').replace(/[^\w]+/g, '-').toLowerCase()}.png`, { type: 'image/png' });
     img.src = cardUrl;
-    const share = canShareFiles(cardFile);
-    $('#cardShare').lastChild.textContent = share ? 'Send on WhatsApp' : 'Save card';
-    $('#cardHint').textContent = share ? `tap WhatsApp, then pick ${c.name}'s chat` : `save it, then attach it in ${c.name}'s WhatsApp chat`;
+    $('#cardHint').textContent = canShareFiles(cardFile) ? `in WhatsApp, pick ${c.name}'s chat` : `we'll save the card and open ${c.name}'s chat, just attach it`;
   } catch {
     toast('Could not make the card, opening WhatsApp instead');
-    closeSheet(); window.open(waText, '_blank', 'noopener');
+    closeSheet(); window.open(waUrl, '_blank', 'noopener');
   }
 });
 </script>
