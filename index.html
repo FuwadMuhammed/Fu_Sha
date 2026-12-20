@@ -172,7 +172,6 @@
   .sheet img{display:block;width:auto;max-width:100%;max-height:62vh;max-height:62svh;margin:0 auto;border:2px solid var(--blue);border-radius:var(--hand-r);box-shadow:0 18px 40px -18px rgba(23,60,156,.45);background:var(--paper)}
   .sheet .hint{font-size:21px;margin:14px 0 0;opacity:.8}
   .sheet .btns{margin-top:12px}
-  .sheet .btn.ghost{background:transparent;color:var(--blue)}
   .sheet .x{position:absolute;top:-14px;right:-6px;width:40px;height:40px;border:2px solid var(--blue);border-radius:50%;background:var(--paper);color:var(--blue);font:28px/1 var(--marker);cursor:pointer;z-index:2}
   .sheet .busy{font:30px var(--marker);padding:40px 0}
 
@@ -503,7 +502,6 @@
     <p class="hint" id="cardHint">share it on WhatsApp, your status, or straight to us</p>
     <div class="btns">
       <button class="btn solid" id="cardShare" type="button"><svg width="20" height="20"><use href="#wa"/></svg>Send on WhatsApp</button>
-      <a class="btn ghost" id="cardWa" target="_blank" rel="noopener">Text only</a>
     </div>
   </div>
 </div>
@@ -885,7 +883,7 @@ $('#wishForm').addEventListener('submit', async e => {
 
   const text = `Assalamu alaikum!\n${wish.message || 'Barakallahu lakuma!'}\n\nRSVP: ${wish.joining}\n— ${wish.name}`;
   cardText = `${text}\n\nshaba-fuwad.inwedly.site`;
-  $('#cardWa').href = `https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(text)}`;
+  const waText = `https://wa.me/${digits(c.phone)}?text=${encodeURIComponent(text)}`;
   const img = $('#cardImg'); img.removeAttribute('src');
   sheet.classList.add('on'); document.documentElement.style.overflow = 'hidden';
   try {
@@ -899,7 +897,7 @@ $('#wishForm').addEventListener('submit', async e => {
     $('#cardHint').textContent = share ? `tap WhatsApp, then pick ${c.name}'s chat` : `save it, then attach it in ${c.name}'s WhatsApp chat`;
   } catch {
     toast('Could not make the card, opening WhatsApp instead');
-    closeSheet(); window.open($('#cardWa').href, '_blank', 'noopener');
+    closeSheet(); window.open(waText, '_blank', 'noopener');
   }
 });
 </script>
