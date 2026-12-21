@@ -160,8 +160,20 @@
   .wish input:focus,.wish textarea:focus,.wish select:focus{border-color:var(--blue)}
   .wish textarea{display:block;resize:none;overflow:hidden;line-height:1.25;min-height:0}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-  .chip{border:1.5px solid var(--blue);border-radius:var(--hand-r);background:transparent;color:var(--blue);font:20px var(--pen);padding:3px 12px;cursor:pointer}
-  .chip:hover,.chip.on{background:var(--blue);color:var(--paper)}
+  .chip{border:1.6px dashed var(--blue);border-radius:999px;background:transparent;color:var(--blue);font:20px var(--pen);padding:4px 13px 2px;cursor:pointer;transition:background .2s,color .2s}
+  .chip::before{content:'+ ';opacity:.6}
+  .chip:hover{background:rgba(31,79,200,.08)}
+  .chip.on{background:var(--blue);color:var(--paper);border-style:solid}
+  .chip.on::before{content:'✓ ';opacity:1}
+  .count{text-align:right;font-size:17px;opacity:.55;margin-top:4px;min-height:0}
+  .count.warn{opacity:1;color:#c8401f}
+  .to{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .pill{border:2px solid var(--blue);border-radius:var(--hand-r);background:transparent;color:var(--blue);font:22px var(--pen);padding:9px 10px 7px;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+  .pill:hover{background:rgba(31,79,200,.08)}
+  .pill.on{background:var(--blue);color:var(--paper);transform:rotate(-1.2deg)}
+  .wish .cta{margin-top:30px;text-align:center}
+  .wish .cta .btn{width:100%;font-size:28px;padding:12px 20px 10px}
+  .wish .cta small{display:block;font-size:19px;opacity:.65;margin-top:10px}
 
   /* ───────── dua card preview ───────── */
   .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(230,230,226,.86);
@@ -171,7 +183,7 @@
   .sheet.on .sheet-in{transform:none}
   .sheet img{display:block;width:auto;max-width:100%;max-height:62vh;max-height:62svh;margin:0 auto;border:2px solid var(--blue);border-radius:var(--hand-r);box-shadow:0 18px 40px -18px rgba(23,60,156,.45);background:var(--paper)}
   .sheet .hint{font-size:21px;margin:14px 0 0;opacity:.8}
-  .sheet .btns{margin-top:12px}
+  .sheet .btns{margin-top:12px;flex-direction:column;align-items:stretch;gap:10px}
   .sheet .x{position:absolute;top:-14px;right:-6px;width:40px;height:40px;border:2px solid var(--blue);border-radius:50%;background:var(--paper);color:var(--blue);font:28px/1 var(--marker);cursor:pointer;z-index:2}
   .sheet .busy{font:30px var(--marker);padding:40px 0}
 
@@ -460,9 +472,11 @@
         <button type="button" class="chip">So happy for you both!</button>
       </div>
       <textarea id="wMsg" rows="1" maxlength="320" placeholder="write a dua or wish…"></textarea>
-      <label for="wTo">for</label>
-      <select id="wTo"></select>
-      <div class="btns"><button class="btn solid" type="submit"><svg width="20" height="20"><use href="#spark"/></svg>Make my dua card</button></div>
+      <div class="count" id="wCountChars" aria-live="polite"></div>
+      <label id="wToLbl">your card goes to</label>
+      <div class="to" id="wToPills" role="radiogroup" aria-labelledby="wToLbl"></div>
+      <input type="hidden" id="wTo" value="0">
+      <div class="cta"><button class="btn solid" type="submit">Make my card →</button><small>you can save it or share it on WhatsApp</small></div>
     </form>
   </section>
 
@@ -501,8 +515,8 @@
     <img id="cardImg" alt="Your dua card for Shaba and Fuwad">
     <p class="hint" id="cardHint">share it on WhatsApp, your status, or straight to us</p>
     <div class="btns">
-      <button class="btn" id="cardSave" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Save to device</button>
       <button class="btn solid" id="cardShare" type="button"><svg width="20" height="20"><use href="#wa"/></svg>Share via WhatsApp</button>
+      <button class="btn" id="cardSave" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Save to device</button>
     </div>
   </div>
 </div>
@@ -510,8 +524,8 @@
 <script>
 /* ───── edit these numbers before sharing ───── */
 const CONTACTS = [
-  { name: 'Aysha Shaba',        note: 'The bride',      phone: '+919746965275' },
-  { name: 'Muhammed Fuwad',     note: 'The groom',      phone: '+919744033223' },
+  { name: 'Aysha Shaba',        short: 'Shaba', note: 'The bride',      phone: '+919746965275' },
+  { name: 'Muhammed Fuwad',     short: 'Fuwad', note: 'The groom',      phone: '+919744033223' },
 ];
 
 /* ───── shared garden + RSVPs: paste keys here (empty = local-only, still works) ───── */
@@ -574,7 +588,7 @@ if (matchMedia('(pointer: fine)').matches && !reduced){
   document.addEventListener('mouseover', e => {
     blue = onBlue(e.target);
     const garden = !!e.target.closest('.garden');
-    ring.classList.toggle('hover', !garden && !!e.target.closest('a,button,select,label,.chip,.pic,.gl'));
+    ring.classList.toggle('hover', !garden && !!e.target.closest('a,button,select,label,.chip,.pill,.pic,.gl'));
     ring.classList.toggle('plant', garden);
     [cur, ring].forEach(el => el.classList.toggle('blue', blue));
     cur.classList.toggle('hide', garden);
@@ -751,7 +765,13 @@ document.addEventListener('click', e => {
 document.querySelectorAll('.fam .pic').forEach(p => p.addEventListener('click', () => p.classList.toggle('color')));
 $('.hero .ph').addEventListener('click', e => e.currentTarget.classList.toggle('color'));
 
-$('#wTo').innerHTML = CONTACTS.map((c, i) => `<option value="${i}">${c.name} (${c.note})</option>`).join('');
+// who the card goes to: two equal pills, the chosen one fills in
+$('#wToPills').innerHTML = CONTACTS.map((c, i) => `<button type="button" class="pill${i ? '' : ' on'}" role="radio" aria-checked="${!i}" data-i="${i}">${c.short}, ${c.note.toLowerCase()}</button>`).join('');
+$('#wToPills').addEventListener('click', e => {
+  const b = e.target.closest('.pill'); if (!b) return;
+  $('#wTo').value = b.dataset.i;
+  document.querySelectorAll('#wToPills .pill').forEach(p => { const on = p === b; p.classList.toggle('on', on); p.setAttribute('aria-checked', on); });
+});
 document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
   const m = $('#wMsg'), t = ch.textContent;
   m.value = m.value.includes(t) ? m.value.replace(t, '').replace(/\s{2,}/g, ' ').trim() : (m.value ? m.value.trim() + ' ' : '') + t;
@@ -759,7 +779,11 @@ document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', ()
 }));
 const syncChips = () => document.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('on', $('#wMsg').value.includes(ch.textContent)));
 // the message box is one line and grows with what's written, no empty space below
-const growMsg = () => { const m = $('#wMsg'); m.style.height = 'auto'; m.style.height = m.scrollHeight + 'px'; };
+const growMsg = () => {
+  const m = $('#wMsg'), n = m.value.length, c = $('#wCountChars');
+  m.style.height = 'auto'; m.style.height = m.scrollHeight + 'px';
+  c.textContent = n > 200 ? `${n} / 320` : ''; c.classList.toggle('warn', n > 290);
+};
 $('#wMsg').addEventListener('input', () => { syncChips(); growMsg(); });
 addEventListener('resize', growMsg);
 /* ───── dua card: the wish becomes a hand-drawn image guests can share ───── */
