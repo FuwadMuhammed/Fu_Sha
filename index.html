@@ -160,17 +160,17 @@
   .wish input:focus,.wish textarea:focus,.wish select:focus{border-color:var(--blue)}
   .wish textarea{display:block;resize:none;overflow:hidden;line-height:1.25;min-height:0}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-  .chip{border:1.6px dashed var(--blue);border-radius:999px;background:transparent;color:var(--blue);font:20px var(--pen);padding:4px 13px 2px;cursor:pointer;transition:background .2s,color .2s}
-  .chip::before{content:'+ ';opacity:.6}
-  .chip:hover{background:rgba(31,79,200,.08)}
-  .chip.on{background:var(--blue);color:var(--paper);border-style:solid}
-  .chip.on::before{content:'✓ ';opacity:1}
+  .chip{border:0;border-radius:18px 18px 18px 4px;background:rgba(31,79,200,.08);color:var(--blue);font:20px var(--pen);padding:7px 14px 5px;cursor:pointer;text-decoration:none;transition:background .2s,color .2s,transform .2s}
+  .chip:hover{background:rgba(31,79,200,.15)}
+  .chip.on{background:var(--blue);color:var(--paper);transform:translateY(-1px)}
+  .wish .chip{text-decoration:none;white-space:nowrap}
   .count{text-align:right;font-size:17px;opacity:.55;margin-top:4px;min-height:0}
   .count.warn{opacity:1;color:#c8401f}
-  .to{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-  .pill{border:2px solid var(--blue);border-radius:var(--hand-r);background:transparent;color:var(--blue);font:22px var(--pen);padding:9px 10px 7px;cursor:pointer;transition:background .2s,color .2s,transform .2s}
-  .pill:hover{background:rgba(31,79,200,.08)}
-  .pill.on{background:var(--blue);color:var(--paper);transform:rotate(-1.2deg)}
+  .to{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border:2px solid var(--blue);border-radius:var(--hand-r);padding:4px}
+  .to::before{content:'';position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:var(--blue);border-radius:var(--hand-r);transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+  .to[data-sel="1"]::before{transform:translateX(100%)}
+  .pill{position:relative;z-index:1;border:0;background:transparent;color:var(--blue);font:22px var(--pen);padding:9px 6px 7px;cursor:pointer;transition:color .3s}
+  .pill.on{color:var(--paper)}
   .wish .cta{margin-top:30px;text-align:center}
   .wish .cta .btn{width:100%;font-size:28px;padding:12px 20px 10px}
   .wish .cta small{display:block;font-size:19px;opacity:.65;margin-top:10px}
@@ -474,7 +474,7 @@
       <textarea id="wMsg" rows="1" maxlength="320" placeholder="write a dua or wish…"></textarea>
       <div class="count" id="wCountChars" aria-live="polite"></div>
       <label id="wToLbl">your card goes to</label>
-      <div class="to" id="wToPills" role="radiogroup" aria-labelledby="wToLbl"></div>
+      <div class="to" id="wToPills" data-sel="0" role="radiogroup" aria-labelledby="wToLbl"></div>
       <input type="hidden" id="wTo" value="0">
       <div class="cta"><button class="btn solid" type="submit">Make my card →</button><small>you can save it or share it on WhatsApp</small></div>
     </form>
@@ -769,7 +769,7 @@ $('.hero .ph').addEventListener('click', e => e.currentTarget.classList.toggle('
 $('#wToPills').innerHTML = CONTACTS.map((c, i) => `<button type="button" class="pill${i ? '' : ' on'}" role="radio" aria-checked="${!i}" data-i="${i}">${c.short}, ${c.note.toLowerCase()}</button>`).join('');
 $('#wToPills').addEventListener('click', e => {
   const b = e.target.closest('.pill'); if (!b) return;
-  $('#wTo').value = b.dataset.i;
+  $('#wTo').value = b.dataset.i; $('#wToPills').dataset.sel = b.dataset.i;
   document.querySelectorAll('#wToPills .pill').forEach(p => { const on = p === b; p.classList.toggle('on', on); p.setAttribute('aria-checked', on); });
 });
 document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
